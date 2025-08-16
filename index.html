@@ -1,0 +1,1085 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Carbon-Negative Mining | Methane Capture System</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+    <style>
+        :root {
+            --primary: #0056b3;
+            --secondary: #00a896;
+            --accent: #ff6b35;
+            --success: #27ae60;
+            --warning: #f39c12;
+            --danger: #e74c3c;
+            --light: #f8f9fa;
+            --dark: #212529;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #ffffff, #f0f8ff);
+            color: var(--dark);
+            font-family: 'Roboto', sans-serif;
+            background-attachment: fixed;
+            padding-top: 20px;
+            padding-bottom: 50px;
+        }
+        
+        h1, h2, h3, h4, h5, h6 {
+            font-family: 'Montserrat', sans-serif;
+            font-weight: 800;
+        }
+        
+        .dashboard-card {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 25px;
+            transition: transform 0.3s ease;
+            box-shadow: 0 10px 30px rgba(0, 86, 179, 0.1);
+            border: 1px solid rgba(0, 0, 0, 0.05);
+        }
+        
+        .dashboard-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 15px 40px rgba(0, 86, 179, 0.2);
+        }
+        
+        .header-section {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 30px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            border-radius: 15px;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0, 86, 179, 0.3);
+            color: white;
+        }
+        
+        .header-section::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                radial-gradient(circle at 20% 30%, rgba(255, 255, 255, 0.1) 0%, transparent 40%),
+                radial-gradient(circle at 80% 70%, rgba(0, 168, 150, 0.1) 0%, transparent 40%);
+            z-index: 0;
+        }
+        
+        .impact-badge {
+            font-size: 1.1rem;
+            padding: 12px 20px;
+            border-radius: 30px;
+            margin: 8px;
+            background: rgba(255, 255, 255, 0.2);
+            transition: all 0.3s ease;
+            font-weight: 700;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+        }
+        
+        .impact-badge:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: scale(1.05);
+        }
+        
+        .value-card {
+            text-align: center;
+            padding: 25px;
+            border-radius: 15px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            margin: 15px 0;
+            border: none;
+            transition: all 0.3s ease;
+            color: white;
+            box-shadow: 0 8px 20px rgba(0, 86, 179, 0.3);
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+        }
+        
+        .value-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 12px 30px rgba(0, 86, 179, 0.4);
+        }
+        
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin-top: 20px;
+        }
+        
+        .mine-visual {
+            height: 300px;
+            background: linear-gradient(135deg, #e3f2fd, #bbdefb);
+            border-radius: 15px;
+            margin: 20px 0;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+        }
+        
+        .sensor {
+            position: absolute;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            z-index: 10;
+            font-weight: 700;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+        }
+        
+        .sensor-normal {
+            background: linear-gradient(135deg, var(--success), #1e8449);
+            border: 2px solid #27ae60;
+        }
+        
+        .sensor-warning {
+            background: linear-gradient(135deg, var(--warning), #d68910);
+            border: 2px solid var(--warning);
+            animation: pulse-warning 2s infinite;
+        }
+        
+        .sensor-danger {
+            background: linear-gradient(135deg, var(--danger), #c0392b);
+            border: 2px solid var(--danger);
+            animation: pulse-danger 1s infinite;
+        }
+        
+        @keyframes pulse-warning {
+            0% { box-shadow: 0 0 0 0 rgba(243, 156, 18, 0.7); }
+            70% { box-shadow: 0 0 0 12px rgba(243, 156, 18, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(243, 156, 18, 0); }
+        }
+        
+        @keyframes pulse-danger {
+            0% { box-shadow: 0 0 0 0 rgba(231, 76, 60, 0.7); }
+            70% { box-shadow: 0 0 0 12px rgba(231, 76, 60, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(231, 76, 60, 0); }
+        }
+        
+        .system-diagram {
+            position: relative;
+            height: 300px;
+            background: linear-gradient(135deg, #e3f2fd, #bbdefb);
+            border-radius: 15px;
+            margin: 20px 0;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+        }
+        
+        .process-step {
+            position: absolute;
+            width: 90px;
+            height: 90px;
+            border-radius: 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 14px;
+            text-align: center;
+            z-index: 10;
+            background: linear-gradient(135deg, var(--primary), #004494);
+            border: none;
+            font-weight: 700;
+            box-shadow: 0 8px 15px rgba(0, 86, 179, 0.3);
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+        }
+        
+        .process-icon {
+            font-size: 28px;
+            margin-bottom: 8px;
+        }
+        
+        .process-line {
+            position: absolute;
+            height: 6px;
+            background: var(--primary);
+            z-index: 5;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        }
+        
+        .carbon-badge {
+            display: inline-block;
+            padding: 8px 20px;
+            border-radius: 25px;
+            background: linear-gradient(135deg, var(--secondary), #008a7a);
+            margin: 8px;
+            font-size: 1rem;
+            font-weight: 700;
+            color: white;
+            box-shadow: 0 4px 10px rgba(0, 168, 150, 0.3);
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+        }
+        
+        .tech-stack {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 20px;
+            margin-top: 20px;
+        }
+        
+        .tech-item {
+            text-align: center;
+            width: 110px;
+        }
+        
+        .tech-icon {
+            font-size: 2.5rem;
+            color: var(--primary);
+            margin-bottom: 12px;
+            text-shadow: 0 4px 8px rgba(0, 86, 179, 0.3);
+        }
+        
+        .section-title {
+            position: relative;
+            padding-bottom: 15px;
+            margin-bottom: 25px;
+            font-weight: 900;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+        
+        .section-title::after {
+            content: "";
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 70px;
+            height: 4px;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            border-radius: 3px;
+        }
+        
+        .status-badge {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            font-weight: 700;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+        
+        .status-verified {
+            background: linear-gradient(135deg, var(--success), #1e8449);
+            color: white;
+        }
+        
+        .status-pending {
+            background: linear-gradient(135deg, var(--warning), #d68910);
+            color: white;
+        }
+        
+        .status-alert {
+            background: linear-gradient(135deg, var(--danger), #c0392b);
+            color: white;
+        }
+        
+        .cost-card {
+            text-align: center;
+            padding: 25px;
+            border-radius: 15px;
+            background: linear-gradient(135deg, #ff6b35, #e85d04);
+            margin: 15px 0;
+            border: none;
+            color: white;
+            font-weight: 700;
+            box-shadow: 0 8px 20px rgba(255, 107, 53, 0.3);
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+        }
+        
+        .glow-text {
+            text-shadow: 0 0 10px rgba(0, 86, 179, 0.5), 
+                         0 0 20px rgba(0, 168, 150, 0.3);
+        }
+        
+        .bold-text {
+            font-weight: 900;
+            letter-spacing: -0.5px;
+        }
+        
+        .floating {
+            animation: floating 3s ease-in-out infinite;
+        }
+        
+        @keyframes floating {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-15px); }
+            100% { transform: translateY(0px); }
+        }
+        
+        .btn-custom {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            border: none;
+            padding: 12px 30px;
+            border-radius: 30px;
+            font-weight: 700;
+            color: white;
+            box-shadow: 0 8px 20px rgba(0, 86, 179, 0.3);
+            transition: all 0.3s ease;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+        }
+        
+        .btn-custom:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 30px rgba(0, 86, 179, 0.4);
+            color: white;
+        }
+        
+        .metric-value {
+            font-size: 2.2rem;
+            font-weight: 900;
+            margin: 10px 0;
+            text-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+        
+        .metric-label {
+            font-size: 1.1rem;
+            font-weight: 700;
+            opacity: 0.9;
+        }
+        
+        .header-glow {
+            text-shadow: 0 0 15px rgba(255, 255, 255, 0.8), 
+                         0 0 30px rgba(255, 255, 255, 0.5);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header-section">
+            <h1 class="mb-3 header-glow bold-text"><i class="fas fa-wind me-3"></i>CARBON-NEGATIVE MINING</h1>
+            <p class="lead h4">Methane Capture & Utilization System</p>
+            <div class="d-flex justify-content-center flex-wrap mt-4">
+                <span class="impact-badge"><i class="fas fa-leaf me-2"></i>NET-ZERO MINING</span>
+                <span class="impact-badge"><i class="fas fa-bolt me-2"></i>CLEAN ENERGY</span>
+                <span class="impact-badge"><i class="fas fa-coins me-2"></i>CARBON CREDITS</span>
+                <span class="impact-badge"><i class="fas fa-robot me-2"></i>AI-POWERED</span>
+            </div>
+        </div>
+        
+        <!-- Overview Section -->
+        <div class="row">
+            <div class="col-lg-7">
+                <div class="dashboard-card">
+                    <h3 class="section-title glow-text"><i class="fas fa-info-circle me-2"></i>SYSTEM OVERVIEW</h3>
+                    <p class="lead">This IoT and AI-powered solution detects methane leaks in real-time, captures emissions, and repurposes methane as a clean energy resource, turning a potent greenhouse gas into a valuable asset.</p>
+                    
+                    <div class="row mt-4">
+                        <div class="col-md-4">
+                            <div class="value-card">
+                                <div class="metric-value">85%</div>
+                                <div class="metric-label">Capture Efficiency</div>
+                                <i class="fas fa-fire fa-2x mt-3"></i>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="value-card">
+                                <div class="metric-value">12MW</div>
+                                <div class="metric-label">Energy Generated</div>
+                                <i class="fas fa-solar-panel fa-2x mt-3"></i>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="value-card">
+                                <div class="metric-value">45k</div>
+                                <div class="metric-label">Carbon Credits</div>
+                                <i class="fas fa-tree fa-2x mt-3"></i>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-4">
+                        <h5 class="bold-text"><i class="fas fa-cogs me-2"></i>TECHNOLOGY STACK</h5>
+                        <div class="tech-stack">
+                            <div class="tech-item">
+                                <i class="fas fa-microchip tech-icon"></i>
+                                <div class="bold-text">IoT Sensors</div>
+                            </div>
+                            <div class="tech-item">
+                                <i class="fas fa-brain tech-icon"></i>
+                                <div class="bold-text">AI/ML</div>
+                            </div>
+                            <div class="tech-item">
+                                <i class="fas fa-cube tech-icon"></i>
+                                <div class="bold-text">Modular Skid</div>
+                            </div>
+                            <div class="tech-item">
+                                <i class="fas fa-project-diagram tech-icon"></i>
+                                <div class="bold-text">Digital Twin</div>
+                            </div>
+                            <div class="tech-item">
+                                <i class="fab fa-ethereum tech-icon"></i>
+                                <div class="bold-text">Blockchain</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-lg-5">
+                <div class="dashboard-card">
+                    <h3 class="section-title glow-text"><i class="fas fa-coins me-2"></i>CARBON CREDIT IMPACT</h3>
+                    <div class="chart-container">
+                        <canvas id="carbonChart"></canvas>
+                    </div>
+                    <div class="row mt-3 text-center">
+                        <div class="col-md-6">
+                            <div class="carbon-badge">
+                                <i class="fas fa-coins me-2"></i> $2.8M VALUE
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="carbon-badge">
+                                <i class="fas fa-calendar me-2"></i> 5-YEAR PROJECTION
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Mine Visualization -->
+        <div class="dashboard-card">
+            <h3 class="section-title glow-text"><i class="fas fa-map-marked-alt me-2"></i>REAL-TIME MINE MONITORING</h3>
+            <div class="mine-visual" id="mineVisual">
+                <!-- Mine visualization will be generated here -->
+            </div>
+            <div class="row mt-3">
+                <div class="col-md-4">
+                    <div class="d-flex align-items-center">
+                        <div class="sensor sensor-normal" style="position: static; margin-right: 15px;"></div>
+                        <span class="bold-text">NORMAL (<span id="normalCount">0</span>)</span>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="d-flex align-items-center">
+                        <div class="sensor sensor-warning" style="position: static; margin-right: 15px;"></div>
+                        <span class="bold-text">WARNING (<span id="warningCount">0</span>)</span>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="d-flex align-items-center">
+                        <div class="sensor sensor-danger" style="position: static; margin-right: 15px;"></div>
+                        <span class="bold-text">CRITICAL (<span id="dangerCount">0</span>)</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Capture Process and Metrics -->
+        <div class="row">
+            <div class="col-lg-6">
+                <div class="dashboard-card">
+                    <h3 class="section-title glow-text"><i class="fas fa-cogs me-2"></i>METHANE CAPTURE PROCESS</h3>
+                    <div class="system-diagram" id="processDiagram">
+                        <!-- Process diagram will be generated here -->
+                    </div>
+                    <div class="mt-4">
+                        <h5 class="bold-text"><i class="fas fa-tachometer-alt me-2"></i>CURRENT STATUS</h5>
+                        <div class="row mt-3">
+                            <div class="col-md-4 text-center">
+                                <div class="value-card">
+                                    <div class="metric-value" id="methaneLevel">0 PPM</div>
+                                    <div class="metric-label">Methane Level</div>
+                                </div>
+                            </div>
+                            <div class="col-md-4 text-center">
+                                <div class="value-card">
+                                    <div class="metric-value" id="captureRate">0%</div>
+                                    <div class="metric-label">Capture Rate</div>
+                                </div>
+                            </div>
+                            <div class="col-md-4 text-center">
+                                <div class="value-card">
+                                    <div class="metric-value" id="energyOutput">0 MW</div>
+                                    <div class="metric-label">Energy Output</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-lg-6">
+                <div class="dashboard-card">
+                    <h3 class="section-title glow-text"><i class="fas fa-chart-line me-2"></i>EMISSION REDUCTION</h3>
+                    <div class="chart-container">
+                        <canvas id="emissionChart"></canvas>
+                    </div>
+                    <div class="row mt-3 text-center">
+                        <div class="col-md-6">
+                            <div class="carbon-badge">
+                                <i class="fas fa-fire me-2"></i> 12,500 TONS CO2e REDUCED
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="carbon-badge">
+                                <i class="fas fa-car me-2"></i> EQUIVALENT TO 2,700 CARS
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Cost and Integration -->
+        <div class="row">
+            <div class="col-lg-6">
+                <div class="dashboard-card">
+                    <h3 class="section-title glow-text"><i class="fas fa-dollar-sign me-2"></i>COST ANALYSIS</h3>
+                    
+                    <div class="row mt-4">
+                        <div class="col-md-6 mb-4">
+                            <div class="cost-card">
+                                <div class="metric-value">$350K</div>
+                                <div class="metric-label">Sensor Network</div>
+                                <div class="mt-2">IoT devices + AI</div>
+                            </div>
+                        </div>
+                        <div class="col-md-6 mb-4">
+                            <div class="cost-card">
+                                <div class="metric-value">$820K</div>
+                                <div class="metric-label">Capture System</div>
+                                <div class="mt-2">Modular skid units</div>
+                            </div>
+                        </div>
+                        <div class="col-md-6 mb-4">
+                            <div class="cost-card">
+                                <div class="metric-value">$280K</div>
+                                <div class="metric-label">Energy Conversion</div>
+                                <div class="mt-2">Generators + storage</div>
+                            </div>
+                        </div>
+                        <div class="col-md-6 mb-4">
+                            <div class="cost-card">
+                                <div class="metric-value">$150K</div>
+                                <div class="metric-label">Integration</div>
+                                <div class="mt-2">IMiN Digital Twin</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-4">
+                        <h5 class="bold-text">TOTAL PROJECT COST: <span class="text-primary">$1.6M</span></h5>
+                        <div class="progress mt-3" style="height: 25px;">
+                            <div class="progress-bar" role="progressbar" style="width: 22%; background-color: #3498db;">SENSORS 22%</div>
+                            <div class="progress-bar" role="progressbar" style="width: 51%; background-color: #2ecc71;">CAPTURE 51%</div>
+                            <div class="progress-bar" role="progressbar" style="width: 18%; background-color: #f1c40f;">ENERGY 18%</div>
+                            <div class="progress-bar" role="progressbar" style="width: 9%; background-color: #9b59b6;">INTEGRATION 9%</div>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-4">
+                        <h5 class="bold-text"><i class="fas fa-chart-line me-2"></i>ROI PROJECTION</h5>
+                        <div class="chart-container" style="height: 220px;">
+                            <canvas id="roiChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-lg-6">
+                <div class="dashboard-card">
+                    <h3 class="section-title glow-text"><i class="fas fa-project-diagram me-2"></i>DIGITAL TWIN INTEGRATION</h3>
+                    <div class="system-diagram d-flex align-items-center justify-content-center">
+                        <div class="text-center">
+                            <div class="floating mb-3">
+                                <i class="fas fa-cube fa-4x text-primary"></i>
+                            </div>
+                            <h4 class="bold-text">IMIN COMMAND & CONTROL CENTER</h4>
+                            <p>Real-time monitoring and control</p>
+                            <div class="status-badge status-verified">CONNECTED</div>
+                        </div>
+                    </div>
+                    <div class="mt-4">
+                        <h5 class="bold-text"><i class="fas fa-exchange-alt me-2"></i>DATA FLOW</h5>
+                        <ul class="list-group mt-3">
+                            <li class="list-group-item bold-text">Real-time methane concentration data</li>
+                            <li class="list-group-item bold-text">Capture system performance metrics</li>
+                            <li class="list-group-item bold-text">Energy production statistics</li>
+                            <li class="list-group-item bold-text">Predictive maintenance alerts</li>
+                            <li class="list-group-item bold-text">Carbon credit calculation data</li>
+                        </ul>
+                    </div>
+                    <div class="mt-4">
+                        <div class="alert alert-primary">
+                            <i class="fas fa-sync-alt me-2"></i>
+                            <span class="bold-text">SYNCHRONIZING WITH IMIN DIGITAL TWIN EVERY 5 SECONDS</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Footer -->
+        <div class="text-center mt-5 p-4">
+            <h4 class="mb-3 bold-text glow-text"><i class="fas fa-wind me-2"></i>CARBON-NEGATIVE MINING INITIATIVE</h4>
+            <p class="lead bold-text">Helping Coal India Limited achieve net-zero mining goals</p>
+            <div class="d-flex justify-content-center mt-3">
+                <button class="btn btn-custom me-3"><i class="fas fa-file-download me-2"></i>TECHNICAL DOCUMENTATION</button>
+                <button class="btn btn-custom"><i class="fas fa-calculator me-2"></i>ROI CALCULATOR</button>
+            </div>
+            <p class="mt-4"><i class="fas fa-info-circle me-2"></i>Proof-of-concept for Open-Pit Coal Mines | Developed by CleanTech Solutions</p>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Initialize mine visualization
+            initMineVisual();
+            
+            // Initialize process diagram
+            initProcessDiagram();
+            
+            // Set up charts
+            initCharts();
+            
+            // Start sensor simulation
+            startSensorSimulation();
+            
+            // Initialize mine visualization
+            function initMineVisual() {
+                const visual = document.getElementById('mineVisual');
+                visual.innerHTML = '';
+                
+                // Create mine visualization
+                const width = visual.offsetWidth;
+                const height = visual.offsetHeight;
+                const svg = d3.select(visual)
+                    .append("svg")
+                    .attr("width", width)
+                    .attr("height", height);
+                
+                // Draw mine pit
+                svg.append("path")
+                    .attr("d", `M0,${height} L${width*0.3},${height*0.4} L${width*0.7},${height*0.4} L${width},${height} Z`)
+                    .attr("fill", "#78909c")
+                    .attr("stroke", "#546e7a")
+                    .attr("stroke-width", 2);
+                
+                // Draw benches
+                for(let i = 0; i < 4; i++) {
+                    const y = height * 0.6 + i * (height * 0.1);
+                    svg.append("line")
+                        .attr("x1", width * 0.3 + i * (width * 0.05))
+                        .attr("y1", y)
+                        .attr("x2", width * 0.7 - i * (width * 0.05))
+                        .attr("y2", y)
+                        .attr("stroke", "#455a64")
+                        .attr("stroke-width", 2);
+                }
+                
+                // Add mining equipment
+                svg.append("circle")
+                    .attr("cx", width * 0.4)
+                    .attr("cy", height * 0.65)
+                    .attr("r", 15)
+                    .attr("fill", "#37474f");
+                
+                svg.append("circle")
+                    .attr("cx", width * 0.6)
+                    .attr("cy", height * 0.55)
+                    .attr("r", 20)
+                    .attr("fill", "#263238");
+                
+                // Add methane capture unit
+                svg.append("rect")
+                    .attr("x", width * 0.8)
+                    .attr("y", height * 0.7)
+                    .attr("width", 50)
+                    .attr("height", 50)
+                    .attr("fill", "#00a896")
+                    .attr("rx", 8);
+                
+                // Add sensors
+                const sensors = [
+                    {x: width * 0.35, y: height * 0.5, status: 'normal'},
+                    {x: width * 0.45, y: height * 0.6, status: 'normal'},
+                    {x: width * 0.55, y: height * 0.55, status: 'normal'},
+                    {x: width * 0.65, y: height * 0.45, status: 'normal'},
+                    {x: width * 0.4, y: height * 0.7, status: 'normal'},
+                    {x: width * 0.5, y: height * 0.65, status: 'normal'},
+                    {x: width * 0.6, y: height * 0.75, status: 'normal'},
+                    {x: width * 0.7, y: height * 0.6, status: 'normal'}
+                ];
+                
+                sensors.forEach((sensor, i) => {
+                    const el = document.createElement('div');
+                    el.className = `sensor sensor-${sensor.status}`;
+                    el.style.left = `${sensor.x - 14}px`;
+                    el.style.top = `${sensor.y - 14}px`;
+                    el.setAttribute('data-id', i);
+                    visual.appendChild(el);
+                });
+            }
+            
+            // Initialize process diagram
+            function initProcessDiagram() {
+                const diagram = document.getElementById('processDiagram');
+                diagram.innerHTML = '';
+                
+                const width = diagram.offsetWidth;
+                const height = diagram.offsetHeight;
+                
+                // Add process steps
+                const steps = [
+                    {id: 1, title: "DETECTION", icon: "fa-search", x: width * 0.1, y: height * 0.5},
+                    {id: 2, title: "CAPTURE", icon: "fa-fan", x: width * 0.3, y: height * 0.5},
+                    {id: 3, title: "PURIFICATION", icon: "fa-filter", x: width * 0.5, y: height * 0.5},
+                    {id: 4, title: "STORAGE", icon: "fa-database", x: width * 0.7, y: height * 0.5},
+                    {id: 5, title: "ENERGY", icon: "fa-bolt", x: width * 0.9, y: height * 0.5}
+                ];
+                
+                steps.forEach(step => {
+                    const el = document.createElement('div');
+                    el.className = 'process-step';
+                    el.style.left = `${step.x - 45}px`;
+                    el.style.top = `${step.y - 45}px`;
+                    el.innerHTML = `
+                        <div class="process-icon"><i class="fas ${step.icon}"></i></div>
+                        <div>${step.title}</div>
+                    `;
+                    diagram.appendChild(el);
+                });
+                
+                // Add connecting lines
+                for(let i = 0; i < steps.length - 1; i++) {
+                    const line = document.createElement('div');
+                    line.className = 'process-line';
+                    line.style.left = `${steps[i].x + 45}px`;
+                    line.style.top = `${steps[i].y}px`;
+                    line.style.width = `${steps[i+1].x - steps[i].x - 90}px`;
+                    diagram.appendChild(line);
+                }
+                
+                // Add flow animation
+                const flow = document.createElement('div');
+                flow.className = 'process-step';
+                flow.style.width = '30px';
+                flow.style.height = '30px';
+                flow.style.borderRadius = '50%';
+                flow.style.background = 'var(--accent)';
+                flow.style.border = 'none';
+                flow.style.left = `${steps[0].x - 15}px`;
+                flow.style.top = `${steps[0].y - 15}px`;
+                diagram.appendChild(flow);
+                
+                // Animate flow
+                animateFlow(flow, steps);
+            }
+            
+            function animateFlow(element, steps, index = 0) {
+                if(index >= steps.length - 1) {
+                    element.style.display = 'none';
+                    setTimeout(() => {
+                        element.style.display = 'flex';
+                        element.style.left = `${steps[0].x - 15}px`;
+                        element.style.top = `${steps[0].y - 15}px`;
+                        animateFlow(element, steps, 0);
+                    }, 500);
+                    return;
+                }
+                
+                const nextStep = steps[index + 1];
+                const duration = 2000;
+                const startTime = Date.now();
+                
+                const startX = parseFloat(element.style.left) + 15;
+                const startY = parseFloat(element.style.top) + 15;
+                const endX = nextStep.x;
+                const endY = nextStep.y;
+                
+                function update() {
+                    const elapsed = Date.now() - startTime;
+                    const progress = Math.min(elapsed / duration, 1);
+                    
+                    const x = startX + (endX - startX) * progress;
+                    const y = startY + (endY - startY) * progress;
+                    
+                    element.style.left = `${x - 15}px`;
+                    element.style.top = `${y - 15}px`;
+                    
+                    if(progress < 1) {
+                        requestAnimationFrame(update);
+                    } else {
+                        animateFlow(element, steps, index + 1);
+                    }
+                }
+                
+                update();
+            }
+            
+            // Set up charts
+            function initCharts() {
+                // Carbon Credit Chart
+                const carbonCtx = document.getElementById('carbonChart').getContext('2d');
+                const carbonChart = new Chart(carbonCtx, {
+                    type: 'bar',
+                    data: {
+                        labels: ['2023', '2024', '2025', '2026', '2027'],
+                        datasets: [{
+                            label: 'Carbon Credits (thousands)',
+                            data: [8, 22, 35, 45, 52],
+                            backgroundColor: '#00a896',
+                            borderColor: '#008a7a',
+                            borderWidth: 2
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                display: false
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        return `Carbon Credits: ${context.raw.toLocaleString()}k`;
+                                    }
+                                }
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                grid: {
+                                    color: 'rgba(0, 0, 0, 0.05)'
+                                },
+                                ticks: {
+                                    color: '#212529',
+                                    font: {
+                                        weight: 'bold'
+                                    }
+                                }
+                            },
+                            x: {
+                                grid: {
+                                    display: false
+                                },
+                                ticks: {
+                                    color: '#212529',
+                                    font: {
+                                        weight: 'bold'
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+                
+                // Emission Reduction Chart
+                const emissionCtx = document.getElementById('emissionChart').getContext('2d');
+                const emissionChart = new Chart(emissionCtx, {
+                    type: 'line',
+                    data: {
+                        labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul'],
+                        datasets: [{
+                            label: 'Methane Captured (tons)',
+                            data: [120, 190, 300, 500, 750, 900, 1050],
+                            borderColor: '#0056b3',
+                            borderWidth: 3,
+                            backgroundColor: 'rgba(0, 86, 179, 0.1)',
+                            tension: 0.3,
+                            fill: true
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                display: false
+                            }
+                        },
+                        scales: {
+                            y: {
+                                grid: {
+                                    color: 'rgba(0, 0, 0, 0.05)'
+                                },
+                                ticks: {
+                                    color: '#212529',
+                                    font: {
+                                        weight: 'bold'
+                                    }
+                                }
+                            },
+                            x: {
+                                grid: {
+                                    display: false
+                                },
+                                ticks: {
+                                    color: '#212529',
+                                    font: {
+                                        weight: 'bold'
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+                
+                // ROI Chart
+                const roiCtx = document.getElementById('roiChart').getContext('2d');
+                const roiChart = new Chart(roiCtx, {
+                    type: 'line',
+                    data: {
+                        labels: ['Year 1', 'Year 2', 'Year 3', 'Year 4', 'Year 5'],
+                        datasets: [{
+                            label: 'Cost Savings',
+                            data: [280, 650, 1050, 1520, 2050],
+                            borderColor: '#2ecc71',
+                            borderWidth: 3,
+                            backgroundColor: 'rgba(46, 204, 113, 0.1)',
+                            tension: 0.3,
+                            fill: true,
+                            yAxisID: 'y'
+                        }, {
+                            label: 'Carbon Credits',
+                            data: [120, 320, 580, 920, 1300],
+                            borderColor: '#3498db',
+                            borderWidth: 3,
+                            backgroundColor: 'rgba(52, 152, 219, 0.1)',
+                            tension: 0.3,
+                            fill: true,
+                            yAxisID: 'y'
+                        }, {
+                            label: 'Energy Revenue',
+                            data: [380, 820, 1350, 2100, 2950],
+                            borderColor: '#ff6b35',
+                            borderWidth: 3,
+                            backgroundColor: 'rgba(255, 107, 53, 0.1)',
+                            tension: 0.3,
+                            fill: true,
+                            yAxisID: 'y'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                labels: {
+                                    color: '#212529',
+                                    font: {
+                                        weight: 'bold'
+                                    }
+                                }
+                            }
+                        },
+                        scales: {
+                            y: {
+                                type: 'linear',
+                                display: true,
+                                position: 'left',
+                                grid: {
+                                    color: 'rgba(0, 0, 0, 0.05)'
+                                },
+                                ticks: {
+                                    color: '#212529',
+                                    font: {
+                                        weight: 'bold'
+                                    },
+                                    callback: function(value) {
+                                        return '$' + value.toLocaleString() + 'k';
+                                    }
+                                }
+                            },
+                            x: {
+                                grid: {
+                                    display: false
+                                },
+                                ticks: {
+                                    color: '#212529',
+                                    font: {
+                                        weight: 'bold'
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+            
+            // Sensor simulation
+            function startSensorSimulation() {
+                const sensors = document.querySelectorAll('.sensor');
+                let normalCount = 0;
+                let warningCount = 0;
+                let dangerCount = 0;
+                
+                // Initialize counts
+                sensors.forEach(sensor => {
+                    if(sensor.classList.contains('sensor-normal')) normalCount++;
+                    if(sensor.classList.contains('sensor-warning')) warningCount++;
+                    if(sensor.classList.contains('sensor-danger')) dangerCount++;
+                });
+                
+                document.getElementById('normalCount').textContent = normalCount;
+                document.getElementById('warningCount').textContent = warningCount;
+                document.getElementById('dangerCount').textContent = dangerCount;
+                
+                // Update metrics
+                document.getElementById('methaneLevel').textContent = Math.floor(Math.random() * 500) + ' PPM';
+                document.getElementById('captureRate').textContent = (85 + Math.floor(Math.random() * 5)) + '%';
+                document.getElementById('energyOutput').textContent = (10 + Math.floor(Math.random() * 3)) + ' MW';
+                
+                // Simulate sensor changes
+                setInterval(() => {
+                    // Reset counts
+                    normalCount = 0;
+                    warningCount = 0;
+                    dangerCount = 0;
+                    
+                    // Update each sensor
+                    sensors.forEach(sensor => {
+                        const rand = Math.random();
+                        sensor.classList.remove('sensor-normal', 'sensor-warning', 'sensor-danger');
+                        
+                        if(rand < 0.7) {
+                            sensor.classList.add('sensor-normal');
+                            normalCount++;
+                        } else if(rand < 0.9) {
+                            sensor.classList.add('sensor-warning');
+                            warningCount++;
+                        } else {
+                            sensor.classList.add('sensor-danger');
+                            dangerCount++;
+                        }
+                    });
+                    
+                    // Update counts
+                    document.getElementById('normalCount').textContent = normalCount;
+                    document.getElementById('warningCount').textContent = warningCount;
+                    document.getElementById('dangerCount').textContent = dangerCount;
+                    
+                    // Update metrics
+                    document.getElementById('methaneLevel').textContent = Math.floor(Math.random() * 500) + ' PPM';
+                    document.getElementById('captureRate').textContent = (85 + Math.floor(Math.random() * 5)) + '%';
+                    document.getElementById('energyOutput').textContent = (10 + Math.floor(Math.random() * 3)) + ' MW';
+                }, 5000);
+            }
+        });
+    </script>
+</body>
+</html>
